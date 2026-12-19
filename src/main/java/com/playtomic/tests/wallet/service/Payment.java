@@ -11,6 +11,9 @@ public class Payment {
 
     @JsonCreator
     public Payment(@JsonProperty(value = "id", required = true) String id) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Payment ID is required");
+        }
         this.id = id;
     }
 }

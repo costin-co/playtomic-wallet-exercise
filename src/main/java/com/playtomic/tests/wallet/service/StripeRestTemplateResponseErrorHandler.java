@@ -1,6 +1,7 @@
 package com.playtomic.tests.wallet.service;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.client.ClientHttpResponse;
 
 import java.io.IOException;
@@ -17,8 +18,14 @@ public class StripeRestTemplateResponseErrorHandler implements ResponseErrorHand
 
     @Override
     public void handleError(ClientHttpResponse response) throws IOException {
-        if (response.getStatusCode() == HttpStatus.UNPROCESSABLE_ENTITY) {
-            throw new StripeAmountTooSmallException();
+        if (response.getStatusCode().is5xxServerError()) {
+            throw new StripeServiceException();
+        }
+        if (response.getStatusCode().is4xxClientError()) {
+            if (response.getStatusCode().value() == HttpStatus.UNPROCESSABLE_ENTITY.value()) {
+                throw new StripeAmountTooSmallException();
+            }
+            throw new StripeServiceException();
         }
     }
 }

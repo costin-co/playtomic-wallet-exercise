@@ -1,30 +1,32 @@
 package com.playtomic.tests.wallet.api;
 
-import com.playtomic.tests.wallet.repository.WalletRepository;
+import com.playtomic.tests.wallet.service.WalletService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
 @RestController
 public class WalletController {
-    private Logger log = LoggerFactory.getLogger(WalletController.class);
-    private final WalletRepository wallets;
+    private final Logger log = LoggerFactory.getLogger(WalletController.class);
+    private final WalletService walletService;
 
-    public WalletController(WalletRepository wallets) {
-        this.wallets = wallets;
+    public WalletController(WalletService walletService) {
+        this.walletService = walletService;
     }
 
     @GetMapping("/wallets/{id}")
-    ResponseEntity<WalletResponse> getWallet(@PathVariable UUID id) {
-        return ResponseEntity.of(wallets.findById(id)
-                .map(wallet -> new WalletResponse(wallet.getId(), wallet.getBalance())));
+    WalletService.WalletDetails getWallet(@PathVariable UUID id) {
+        return walletService.getWallet(id);
+    }
+
+    @PostMapping("/wallets/{id}/top-ups")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void topUp(@PathVariable UUID id, @RequestBody TopUpRequest request) {
+        walletService.topUp(id, request.creditCardNumber(), request.amount());
     }
 
     @RequestMapping("/")
@@ -32,6 +34,6 @@ public class WalletController {
         log.info("Logging from /");
     }
 
-    record WalletResponse(UUID id, BigDecimal balance) {
+    record TopUpRequest(String creditCardNumber, BigDecimal amount) {
     }
 }

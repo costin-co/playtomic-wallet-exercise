@@ -5,12 +5,13 @@ import lombok.AllArgsConstructor;
 import lombok.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.net.URI;
-
+import java.time.Duration;
 
 /**
  * Handles the communication with Stripe.
@@ -37,8 +38,10 @@ public class StripeService {
         this.refundsUri = refundsUri;
         this.restTemplate =
                 restTemplateBuilder
-                .errorHandler(new StripeRestTemplateResponseErrorHandler())
-                .build();
+                        .errorHandler(new StripeRestTemplateResponseErrorHandler())
+                        .setConnectTimeout(Duration.ofSeconds(2))
+                        .setReadTimeout(Duration.ofSeconds(5))
+                        .build();
     }
 
     /**
@@ -53,7 +56,12 @@ public class StripeService {
      */
     public Payment charge(@NonNull String creditCardNumber, @NonNull BigDecimal amount) throws StripeServiceException {
         ChargeRequest body = new ChargeRequest(creditCardNumber, amount);
-        return restTemplate.postForObject(chargesUri, body, Payment.class);
+        ResponseEntity<Payment> response = restTemplate.postForEntity(chargesUri, body, Payment.class);
+        Payment payment = response.getBody();
+        if (!response.getStatusCode().is2xxSuccessful() || payment == null) {
+            throw new StripeServiceException();
+        }
+        return payment;
     }
 
     /**
